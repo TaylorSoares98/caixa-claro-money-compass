@@ -1,7 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { CalendarDays, Info, Repeat, SendHorizontal, ShieldCheck, Tags } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,24 +12,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { AssistantTable, Overview } from "@/lib/chat-types";
-import { askAssistant } from "@/lib/chat.functions";
-import type { SpendingPattern } from "@/lib/demo-data";
+import { buildDemoData, type SpendingPattern } from "@/lib/demo-data";
+import { QUICK_QUESTIONS, answerLocally } from "@/lib/local-answers";
 import { cn } from "@/lib/utils";
-
-const QUICK_QUESTIONS = [
-  "Qual meu saldo?",
-  "Quanto gastei essa semana?",
-  "Quais foram minhas maiores despesas?",
-  "Quanto entrou de vendas esse mês?",
-  "Onde estou gastando mais?",
-] as const;
 
 interface Message {
   id: number;
   role: "user" | "assistant";
   text: string;
   table: AssistantTable | null;
-  failed: boolean;
 }
 
 const PATTERN_ICONS: Record<SpendingPattern["kind"], typeof Tags> = {
@@ -149,55 +138,25 @@ export function CaixaChat({ overview }: { overview: Overview }) {
   const [draft, setDraft] = useState("");
   const nextId = useRef(1);
   const endRef = useRef<HTMLDivElement>(null);
-  const ask = useServerFn(askAssistant);
-
-  const mutation = useMutation({
-    mutationFn: ask,
-    onSuccess: (reply) => {
-      setMessages((current) => [
-        ...current,
-        {
-          id: nextId.current++,
-          role: "assistant",
-          text: reply.ok ? reply.answer : reply.error,
-          table: reply.ok ? reply.table : null,
-          failed: !reply.ok,
-        },
-      ]);
-    },
-    onError: () => {
-      setMessages((current) => [
-        ...current,
-        {
-          id: nextId.current++,
-          role: "assistant",
-          text: "Não consegui responder agora. Pode tentar de novo em instantes?",
-          table: null,
-          failed: true,
-        },
-      ]);
-    },
-  });
+  const data = useMemo(() => buildDemoData(overview.today), [overview.today]);
 
   useEffect(() => {
-    if (messages.length > 0 || mutation.isPending) {
+    if (messages.length > 0) {
       endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     }
-  }, [messages.length, mutation.isPending]);
+  }, [messages.length]);
 
+  // As respostas são calculadas aqui mesmo, a partir dos dados fictícios; nada é enviado para fora.
   const send = (text: string): void => {
     const question = text.trim().slice(0, 500);
-    if (!question || mutation.isPending) return;
-    const history = messages
-      .filter((message) => !message.failed)
-      .slice(-6)
-      .map((message) => ({ role: message.role, text: message.text.slice(0, 2000) }));
+    if (!question) return;
+    const reply = answerLocally(question, data);
     setMessages((current) => [
       ...current,
-      { id: nextId.current++, role: "user", text: question, table: null, failed: false },
+      { id: nextId.current++, role: "user", text: question, table: null },
+      { id: nextId.current++, role: "assistant", text: reply.answer, table: reply.table },
     ]);
     setDraft("");
-    mutation.mutate({ data: { question, history } });
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
@@ -256,30 +215,13 @@ export function CaixaChat({ overview }: { overview: Overview }) {
                 </p>
               </div>
             ) : (
-              <AssistantBubble key={message.id} failed={message.failed}>
+              <AssistantBubble key={message.id}>
                 <p className="whitespace-pre-line">{message.text}</p>
                 {message.table ? <ReplyTable table={message.table} /> : null}
               </AssistantBubble>
             ),
           )}
 
-          {mutation.isPending ? (
-            <AssistantBubble>
-              <span
-                role="status"
-                aria-label="Caixa Claro está respondendo"
-                className="flex gap-1 py-1.5"
-              >
-                {[0, 1, 2].map((dot) => (
-                  <span
-                    key={dot}
-                    className="typing-dot size-2 rounded-full bg-primary"
-                    style={{ animationDelay: `${dot * 0.18}s` }}
-                  />
-                ))}
-              </span>
-            </AssistantBubble>
-          ) : null}
           <div ref={endRef} />
         </div>
       </main>
@@ -296,7 +238,6 @@ export function CaixaChat({ overview }: { overview: Overview }) {
               type="button"
               variant="secondary"
               size="sm"
-              disabled={mutation.isPending}
               onClick={() => send(question)}
               className="shrink-0 rounded-full border px-3.5"
             >
@@ -318,7 +259,7 @@ export function CaixaChat({ overview }: { overview: Overview }) {
             type="submit"
             size="icon"
             aria-label="Enviar pergunta"
-            disabled={mutation.isPending || draft.trim().length === 0}
+            disabled={draft.trim().length === 0}
             className="size-12 shrink-0 rounded-full"
           >
             <SendHorizontal className="size-5" aria-hidden="true" />

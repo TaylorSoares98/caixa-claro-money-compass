@@ -31,5 +31,5 @@ use the editor.
 
 ## Project rules
 
-- Demo finance data and every total shown or sent to the assistant are computed in `src/lib/demo-data.ts` (pure, deterministic per date); the model only words the answer. Why: figures must be reproducible and testable.
-- Assistant calls go through `src/lib/assistant.server.ts` with the AI Gateway SDK and strict JSON output (`answer` + optional `table`). Why: the UI renders tables from structured data, never from parsed prose.
+- Demo finance data and every total shown in the chat are computed in `src/lib/demo-data.ts` (pure, deterministic per date). Why: figures must be reproducible and testable.
+- Chat answers come from local rules in `src/lib/local-answers.ts` (pure function: question + demo data -> `answer` + optional `table`), run in the browser. No AI model or external API anywhere in the chat. Why: the user requires the chat to work without AI or outside services.

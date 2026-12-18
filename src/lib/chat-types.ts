@@ -5,12 +5,9 @@ export interface AssistantTable {
   rows: { categoria: string; valor: string; periodo: string }[];
 }
 
-export type AssistantReply =
-  { ok: true; answer: string; table: AssistantTable | null } | { ok: false; error: string };
-
-export interface ChatTurn {
-  role: "user" | "assistant";
-  text: string;
+export interface AssistantReply {
+  answer: string;
+  table: AssistantTable | null;
 }
 
 export interface Overview {

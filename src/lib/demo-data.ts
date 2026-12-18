@@ -275,6 +275,38 @@ export function buildPeriods(data: DemoData): Record<string, PeriodSummary> {
   };
 }
 
+export interface RecurringExpense {
+  description: string;
+  category: string;
+  average: number; // média por mês, em reais
+  dayOfMonth: number;
+  months: number;
+}
+
+/** Despesas que saem uma vez por mês, sempre no mesmo dia, da maior para a menor. */
+export function findRecurring(data: DemoData): RecurringExpense[] {
+  const byDescription = new Map<string, Transaction[]>();
+  for (const t of data.transactions) {
+    if (t.direction !== "saida") continue;
+    byDescription.set(t.description, [...(byDescription.get(t.description) ?? []), t]);
+  }
+  const result: RecurringExpense[] = [];
+  for (const [description, items] of byDescription) {
+    const months = new Set(items.map((t) => t.date.slice(0, 7)));
+    const days = new Set(items.map((t) => t.date.slice(8, 10)));
+    const first = items[0];
+    if (!first || items.length < 2 || months.size !== items.length || days.size !== 1) continue;
+    result.push({
+      description,
+      category: first.category,
+      average: round2(sum(items) / items.length),
+      dayOfMonth: Number(first.date.slice(8, 10)),
+      months: items.length,
+    });
+  }
+  return result.sort((a, b) => b.average - a.average);
+}
+
 /** Os três padrões de gasto mostrados na tela, calculados a partir dos lançamentos. */
 export function findPatterns(data: DemoData): SpendingPattern[] {
   const end = toDayNumber(data.today);
@@ -321,25 +353,12 @@ export function findPatterns(data: DemoData): SpendingPattern[] {
   }
 
   // 3. Maior despesa que se repete todo mês no mesmo dia
-  const byDescription = new Map<string, Transaction[]>();
-  for (const t of saidas) {
-    byDescription.set(t.description, [...(byDescription.get(t.description) ?? []), t]);
-  }
-  let recurring: { description: string; average: number; dom: number } | undefined;
-  for (const [description, items] of byDescription) {
-    const months = new Set(items.map((t) => t.date.slice(0, 7)));
-    const days = new Set(items.map((t) => t.date.slice(8, 10)));
-    if (items.length < 2 || months.size !== items.length || days.size !== 1) continue;
-    const average = round2(sum(items) / items.length);
-    if (!recurring || average > recurring.average) {
-      recurring = { description, average, dom: Number(items[0]?.date.slice(8, 10) ?? 0) };
-    }
-  }
+  const recurring = findRecurring(data)[0];
   if (recurring) {
     patterns.push({
       kind: "recorrente",
       title: "Despesa que se repete",
-      headline: `${recurring.description}: todo dia ${recurring.dom}`,
+      headline: `${recurring.description}: todo dia ${recurring.dayOfMonth}`,
       detail: `Sai ${formatBRL(recurring.average)} por mês, sempre na mesma data.`,
     });
   }

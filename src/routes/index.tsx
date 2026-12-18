@@ -2,7 +2,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 
 import { CaixaChat } from "@/components/CaixaChat";
-import { getOverview } from "@/lib/chat.functions";
+import { getOverview } from "@/lib/overview.functions";
 
 const overviewQuery = queryOptions({
   queryKey: ["overview"],
