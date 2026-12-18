@@ -1,42 +1,21 @@
-# Caixa Claro Money Compass
+# Caixa Claro — agente financeiro com MCP
 
-Crie um web app de chat financeiro em português chamado "Caixa Claro", pensado para o dono de um pequeno comércio que quer entender o dinheiro da loja sem abrir o app do banco.
+## Onde o cliente já está
+O dono de um pequeno comércio vive no caixa e no celular, não no app do banco. O Caixa Claro leva as respostas sobre contas, saldos e transações para um chat em português, em linguagem do dia a dia, no momento da decisão — por exemplo, antes de pagar um fornecedor ou fechar o caixa do dia.
 
-Como deve funcionar:
+## O que o assistente responde
+- "Qual meu saldo?"
+- "Quanto gastei essa semana?"
+- "Quais foram minhas maiores despesas?"
+- "Quanto entrou de vendas esse mês?"
+- "Onde estou gastando mais?"
+- Três padrões de gasto identificados nos dados (maior categoria, dia da semana com mais saída e despesa recorrente), com tabelinhas simples (categoria, valor, período) quando a resposta envolve vários valores. Há botões de perguntas rápidas para quem não sabe o que perguntar.
 
-- Tela única de chat, bonita e simples no celular, com campo de pergunta e respostas em linguagem do dia a dia, sem jargão bancário.
+## De onde vem cada dado
+- **Dados fictícios de contas, saldos e transações:** modelo do sandbox da Plaid, acessado via servidor MCP `mcp-server-plaid` (STDIO, com uv/uvx). Na Plaid, valor positivo é saída de dinheiro. O app publicado usa uma cópia local desses dados de demonstração e avisa isso na tela, de forma visível.
+- **Explicação da integração brasileira:** documentação da Pluggy (conceito de Item e Open Finance), via servidor MCP Streamable HTTP em https://mcp.pluggy.ai/mcp, sem chave. Em produção, no Brasil, a integração seria via Open Finance/Pluggy, com consentimento do cliente — a Plaid aqui é só laboratório de dados fictícios.
+- Nenhuma senha, chave ou dado bancário real é pedido pelo app, e nenhuma chave foi versionada neste repositório.
 
-- Use dados fictícios de demonstração (contas, saldos e transações de um comércio fictício), deixando um aviso visível de que os dados são fictícios, de um banco de teste (sandbox Plaid), e que em produção a integração brasileira seria via Open Finance/Pluggy, com consentimento do cliente.
-
-- O assistente deve responder perguntas como: "qual meu saldo?", "quanto gastei essa semana?", "quais foram minhas maiores despesas?", "quanto entrou de vendas esse mês?" e "onde estou gastando mais?".
-
-- Quando a resposta envolver vários valores, mostre também uma tabelinha simples (categoria, valor, período).
-
-- Mostre três padrões de gasto identificados nos dados (por exemplo: maior categoria, dia da semana com mais saída, despesa recorrente).
-
-- Inclua botões de perguntas rápidas para quem não sabe o que perguntar.
-
-- Nunca peça senha, chave ou dado bancário real; se a pessoa perguntar algo fora dos dados fictícios, responda que só enxerga os dados de demonstração.
-
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://caixa-claro-money-compass.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/8097a7ec-f42f-4ea5-b295-6ec6c5ae6df2).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+## Como configurar os servidores MCP
+1. **Pluggy:** adicionar um servidor MCP Streamable HTTP com a URL https://mcp.pluggy.ai/mcp (sem chave) e conferir a conexão com o comando `/mcp`.
+2. **Plaid:** criar conta de desenvolvedor, copiar o Client ID e o secret de Sandbox em Developers > Keys, instalar o uv e adicionar o `mcp-server-plaid` como servidor STDIO (via uvx), com as chaves apenas como variáveis de ambiente locais —
