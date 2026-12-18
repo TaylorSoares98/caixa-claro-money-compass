@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Demo finance data and every total shown or sent to the assistant are computed in `src/lib/demo-data.ts` (pure, deterministic per date); the model only words the answer. Why: figures must be reproducible and testable.
+- Assistant calls go through `src/lib/assistant.server.ts` with the AI Gateway SDK and strict JSON output (`answer` + optional `table`). Why: the UI renders tables from structured data, never from parsed prose.
